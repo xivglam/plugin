@@ -1,0 +1,80 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: [README.md, repo.json]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Download Dalamud
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/dalamud.zip" https://goatcorp.github.io/dalamud-distrib/latest.zip
+          unzip -q "$RUNNER_TEMP/dalamud.zip" -d "$RUNNER_TEMP/dalamud"
+          echo "DALAMUD_HOME=$RUNNER_TEMP/dalamud" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          dotnet build -c Release
+          echo "VERSION=$(jq -r .AssemblyVersion bin/Release/xivglam/xivglam.json)" >> "$GITHUB_ENV"
+
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "v$VERSION is already released. Raise the version in xivglam.csproj to release a new one."
+          else
+            gh release create "v$VERSION" bin/Release/xivglam/latest.zip --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+          fi
+
+      - name: Update repo.json
+        if: github.ref == 'refs/heads/main'
+        shell: python
+        run: |
+          import json, os, time
+
+          with open("bin/Release/xivglam/xivglam.json", encoding="utf-8-sig") as file:
+              plugin = json.load(file)
+          with open("repo.json", encoding="utf-8") as file:
+              listed = json.load(file)
+
+          if not listed or listed[0]["AssemblyVersion"] != plugin["AssemblyVersion"]:
+              repository = os.environ["GITHUB_REPOSITORY"]
+              download = f"https://github.com/{repository}/releases/download/v{plugin['AssemblyVersion']}/latest.zip"
+              plugin["IconUrl"] = f"https://raw.githubusercontent.com/{repository}/main/images/icon.png"
+              plugin["DownloadLinkInstall"] = download
+              plugin["DownloadLinkUpdate"] = download
+              plugin["DownloadLinkTesting"] = download
+              plugin["LastUpdate"] = int(time.time())
+              with open("repo.json", "w", encoding="utf-8", newline="\n") as file:
+                  json.dump([plugin], file, ensure_ascii=False, indent=2)
+                  file.write("\n")
+
+      - name: Commit repo.json
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if ! git diff --quiet repo.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update repo.json to v$VERSION" repo.json
+            git pull --rebase
+            git push
+          fi
