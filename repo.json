@@ -1,1 +1,31 @@
-[]
+[
+  {
+    "Author": "xivglam",
+    "Name": "xivglam",
+    "InternalName": "xivglam",
+    "AssemblyVersion": "1.0.0.0",
+    "Description": "Save, share and manage your plates and portraits.",
+    "ApplicableVersion": "any",
+    "RepoUrl": "https://xivglam.com",
+    "Tags": [
+      "adventurer plate",
+      "plate",
+      "portrait",
+      "design",
+      "share",
+      "preset"
+    ],
+    "DalamudApiLevel": 15,
+    "LoadRequiredState": 0,
+    "LoadSync": false,
+    "CanUnloadAsync": false,
+    "LoadPriority": 0,
+    "Punchline": "Save, share and manage your plates and portraits.",
+    "AcceptsFeedback": true,
+    "IconUrl": "https://raw.githubusercontent.com/xivglam/plugin/main/images/icon.png",
+    "DownloadLinkInstall": "https://github.com/xivglam/plugin/releases/download/v1.0.0.0/latest.zip",
+    "DownloadLinkUpdate": "https://github.com/xivglam/plugin/releases/download/v1.0.0.0/latest.zip",
+    "DownloadLinkTesting": "https://github.com/xivglam/plugin/releases/download/v1.0.0.0/latest.zip",
+    "LastUpdate": 1797992542
+  }
+]
